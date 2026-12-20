@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+- Our default webserver for development and testing purpose is express.js. You can start it using `npm start`.
+- For the backend, we are using SQLite (database) and Flask (Python backend framework).
+
+## Commands
+- First-time setup: `npm run setup` (creates `.venv` and installs `requirements.txt`). Without `.venv`, `npm start` still serves the site but every `/api` call returns 502.
+- Run: `npm start` (http://localhost:3000); `npm run dev` restarts on `server.js` changes only (not on `backend/` changes).
+- Backend tests: `npm test`. Single test: `.venv/bin/python -m unittest discover -s backend -k test_rate_once_then_rejected` (tests import `app` as a top-level module, so run them via `discover -s backend`, not from the repo root by dotted path).
+- Database shell: `npm run db` (`data/radio.db`). `data/app.db` is not used by the backend.
+- Ports are configurable via `PORT` (Express, default 3000) and `BACKEND_PORT` (Flask, default 5050); `DB_PATH` overrides the database file.
+
+## How it fits together
+- `server.js` (Express) serves `public/` and starts the Flask backend (`backend/app.py`) as a child process, proxying `/api/*` to it with method, body and headers (including cookies) passed through. The browser only ever talks to :3000.
+- `backend/app.py` uses an app factory, `create_app(db_path)`. On every start it applies `backend/schema.sql`, so the schema must stay idempotent (`CREATE ... IF NOT EXISTS`); there is no migration system. Tests create a fresh app per test against a temp DB, and each Flask `test_client()` is a separate listener (its own cookie jar).
+- Listeners are anonymous: Flask assigns an `rc_listener` cookie (UUID). Song ratings are limited to one per listener per song by a UNIQUE constraint; a repeat rating returns 409 along with the current totals. Ratings cannot be changed.
+- Songs are identified by `song_key`, a normalized (case-folded, whitespace-collapsed) `artist\ntitle`, so the same song matches across slight metadata differences. Songs are created lazily on first rating.
+- API: `GET /api/ratings?artist=&title=` and `POST /api/ratings {artist, title, rating: "up"|"down"}` both return `{up, down, mine}`; `GET /api/health`.
+
+## Frontend
+- `public/index.html` holds only markup; styles are in `public/styles.css` and all JS in `public/app.js` (plain script, no modules or build step). `app.js` loads after hls.js at the end of `<body>`, so it can use `window.Hls` and query the DOM directly. hls.js is loaded from a CDN.
+- Stations are defined in the `STATIONS` object: each has a stream `type` (`hls` or `progressive`), a stream `url`, and an optional now-playing `meta` URL with a `parse` function that normalizes the external JSON into `{artist, title, album, cover, history, ...}`. Stations without `meta` disable ratings and history.
+- Now-playing metadata comes straight from the external station endpoints (polled every 10 s), not from our backend; each poll also refreshes ratings for the current song.
+- Playback prefers hls.js when the browser can decode FLAC-in-MP4 (to lock onto the lossless variant), falls back to native HLS (Safari/iOS), then to hls.js with AAC.
+
+## Design
+- `design/RadioCalico_Style_Guide.txt` is the brand/UI style guide (palette, Montserrat/Open Sans typography, button and audio-control specs, 8 px baseline). The page follows it via CSS variables in `public/styles.css`. Note the naming split: backend and design files say "Radio Calico", while the UI is branded "Radio DhunWave".
+
+### File Structure
+```
+server.js              # Express dev server: serves public/, spawns Flask, proxies /api/* to it
+package.json           # npm scripts: start, dev, test, db, setup
+requirements.txt       # Python deps (Flask)
+backend/
+  app.py               # Flask API: create_app() factory, listener cookie, ratings routes
+  schema.sql           # SQLite schema (songs, ratings), applied on every backend start
+  test_app.py          # unittest suite for the ratings API (temp DB per test)
+public/
+  index.html           # Page markup only
+  app.js               # All frontend JS: STATIONS config, playback, now-playing polling, ratings UI
+  styles.css           # All page styles; brand palette as CSS variables in :root
+  assets/              # Logo used by the page
+design/
+  RadioCalico_Style_Guide.txt  # Brand colors, typography, component specs
+  RadioCalicoLayout.png        # Reference layout mockup
+  stream_URL.txt               # Lossless HLS stream URL
+  *.png, *.zip                 # Logos and style assets
+data/                  # Runtime SQLite files (gitignored); radio.db is the live DB
+.venv/                 # Python virtualenv created by `npm run setup` (gitignored)
+```
