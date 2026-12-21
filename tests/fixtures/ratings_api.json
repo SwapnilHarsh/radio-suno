@@ -1,0 +1,16 @@
+{
+  "_comment": "Ratings API contract. backend/test_app.py checks the real API returns exactly these; tests/frontend uses them as fake responses. Change both sides together.",
+  "song": { "artist": "Dexys", "title": "Come On Eileen" },
+  "get_unrated": { "status": 200, "body": { "up": 0, "down": 0, "mine": null } },
+  "post_created": { "status": 201, "body": { "up": 1, "down": 0, "mine": "up" } },
+  "get_rated": { "status": 200, "body": { "up": 1, "down": 0, "mine": "up" } },
+  "post_already_rated": {
+    "status": 409,
+    "body": { "error": "You have already rated this song.", "up": 1, "down": 0, "mine": "up" }
+  },
+  "post_invalid": {
+    "status": 400,
+    "body": { "error": "artist, title and rating ('up' or 'down') are required" }
+  },
+  "get_invalid": { "status": 400, "body": { "error": "artist and title are required" } }
+}
