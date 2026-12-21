@@ -1,3 +1,5 @@
+import { createRatings } from './ratings.js';
+
 // Stations.
 //   type:  'hls' (played via hls.js / native HLS) or 'progressive' (plain <audio src>, e.g. Shoutcast/Icecast)
 //   meta:  optional now-playing JSON URL; `parse` turns it into
@@ -193,8 +195,7 @@ async function loadMeta() {
 
     if (key !== currentKey) {
       currentKey = key;
-      currentSong = { artist: m.artist, title: m.title };
-      showRatings(null);
+      ratings.setSong({ artist: m.artist, title: m.title });
       const img = $('cover');
       img.classList.remove('loaded');
       img.onload = () => img.classList.add('loaded');
@@ -209,58 +210,15 @@ async function loadMeta() {
         });
       }
     }
-    loadRatings();   // refresh totals on every poll so other listeners' votes show up
+    ratings.load();   // refresh totals on every poll so other listeners' votes show up
   } catch {
     /* keep last known metadata; try again on next poll */
   }
 }
 
 // ---- Ratings (one per listener per song, enforced by the backend) -----
-let currentSong = null;
-const rateBtns = document.querySelectorAll('.rate-btn');
+const ratings = createRatings();
 
-function showRatings(r, msg) {
-  $('upCount').textContent   = r ? r.up : '–';
-  $('downCount').textContent = r ? r.down : '–';
-  rateBtns.forEach(b => {
-    b.setAttribute('aria-pressed', String(!!r && r.mine === b.dataset.rating));
-    b.disabled = !r || !!r.mine;
-    b.title = r?.mine ? 'You already rated this track' : '';
-  });
-  $('rateMsg').textContent = msg ?? (r?.mine ? 'Thanks for rating!' : '');
-}
-
-async function loadRatings() {
-  const song = currentSong;
-  if (!song) return;
-  try {
-    const res = await fetch('/api/ratings?' + new URLSearchParams(song), { cache: 'no-store' });
-    if (!res.ok) throw new Error(res.status);
-    const data = await res.json();
-    if (song === currentSong) showRatings(data);
-  } catch {
-    if (song === currentSong) showRatings(null, 'Ratings unavailable right now.');
-  }
-}
-
-rateBtns.forEach(btn => btn.addEventListener('click', async () => {
-  const song = currentSong;
-  if (!song) return;
-  rateBtns.forEach(b => (b.disabled = true));
-  try {
-    const res = await fetch('/api/ratings', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...song, rating: btn.dataset.rating }),
-    });
-    const data = await res.json();
-    if (song !== currentSong) return;               // track changed while we were saving
-    if (res.status === 201) showRatings(data);
-    else if (res.status === 409) showRatings(data, "You've already rated this track.");
-    else throw new Error(data.error);
-  } catch {
-    if (song === currentSong) loadRatings().then(() => ($('rateMsg').textContent = 'Could not save your rating. Please try again.'));
-  }
-}));
 if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('play', play);
   navigator.mediaSession.setActionHandler('pause', stop);
@@ -278,7 +236,7 @@ function selectStation(id) {
   stationBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.station === id)));
 
   // Reset the now-playing area for the new station
-  metaSeq++; currentKey = ''; currentSong = null;
+  metaSeq++; currentKey = ''; ratings.setSong(null);
   listened = 0; lastT = null; $('time').textContent = '0:00 / Live';
   const img = $('cover');
   img.classList.remove('loaded'); img.removeAttribute('src'); img.alt = '';
@@ -286,7 +244,6 @@ function selectStation(id) {
   $('streamQuality').textContent = station.quality;
   $('srcLine').hidden = !station.meta;
   $('rating').hidden = !station.meta;
-  showRatings(null);
 
   if (station.meta) {
     $('artist').textContent = 'Radio DhunWave';
