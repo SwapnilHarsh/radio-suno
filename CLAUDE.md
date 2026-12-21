@@ -8,7 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 - First-time setup: `npm run setup` (creates `.venv` and installs `requirements.txt`). Without `.venv`, `npm start` still serves the site but every `/api` call returns 502.
 - Run: `npm start` (http://localhost:3000); `npm run dev` restarts on `server.js` changes only (not on `backend/` changes).
-- Backend tests: `npm test`. Single test: `.venv/bin/python -m unittest discover -s backend -k test_rate_once_then_rejected` (tests import `app` as a top-level module, so run them via `discover -s backend`, not from the repo root by dotted path).
+- Tests: `npm test` runs both suites; `npm run test:backend` / `npm run test:frontend` run one.
+- Single backend test: `.venv/bin/python -m unittest discover -s backend -k test_rate_once_then_rejected` (tests import `app` as a top-level module, so run them via `discover -s backend`, not from the repo root by dotted path).
+- Single frontend test: `node --test --test-name-pattern="409" tests/frontend/`. Frontend tests use Node's built-in runner plus jsdom (the only dev dependency); run `npm install` first.
 - Database shell: `npm run db` (`data/radio.db`). `data/app.db` is not used by the backend.
 - Ports are configurable via `PORT` (Express, default 3000) and `BACKEND_PORT` (Flask, default 5050); `DB_PATH` overrides the database file.
 
@@ -20,10 +22,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - API: `GET /api/ratings?artist=&title=` and `POST /api/ratings {artist, title, rating: "up"|"down"}` both return `{up, down, mine}`; `GET /api/health`.
 
 ## Frontend
-- `public/index.html` holds only markup; styles are in `public/styles.css` and all JS in `public/app.js` (plain script, no modules or build step). `app.js` loads after hls.js at the end of `<body>`, so it can use `window.Hls` and query the DOM directly. hls.js is loaded from a CDN.
+- `public/index.html` holds only markup; styles are in `public/styles.css` and JS in ES modules with no build step: `public/app.js` (entry, loaded with `type="module"` after the classic hls.js script, so `window.Hls` is available) imports `public/ratings.js`. hls.js is loaded from a CDN.
 - Stations are defined in the `STATIONS` object: each has a stream `type` (`hls` or `progressive`), a stream `url`, and an optional now-playing `meta` URL with a `parse` function that normalizes the external JSON into `{artist, title, album, cover, history, ...}`. Stations without `meta` disable ratings and history.
+- `ratings.js` owns the rating widget and has no page globals: `createRatings({ doc, fetch })` returns `{ setSong, load, rate }`. `app.js` calls `setSong()` when the track or station changes and `load()` on every poll. Replies for a previous song are dropped (identity check on the song object), and refreshes are ignored while a POST is in flight. Keep it injectable so the tests can drive it.
 - Now-playing metadata comes straight from the external station endpoints (polled every 10 s), not from our backend; each poll also refreshes ratings for the current song.
 - Playback prefers hls.js when the browser can decode FLAC-in-MP4 (to lock onto the lossless variant), falls back to native HLS (Safari/iOS), then to hls.js with AAC.
+
+## Testing
+- `tests/fixtures/ratings_api.json` is the ratings API contract: `backend/test_app.py` (`ContractTest`) asserts the real API returns exactly these responses, and the frontend tests use them as fake server replies. If you change a response shape, update the fixture and both sides.
+- `tests/frontend/ratings.test.js` unit-tests `ratings.js` against the real `public/index.html` markup in jsdom with a fake fetch (see `tests/frontend/helpers.js`: `fakeFetch`, `deferred` for holding requests open to test races, `flush`).
+- `tests/frontend/app.test.js` boots the real `app.js` in jsdom by setting `window`/`document`/`localStorage`/`fetch` globals and mocking `setInterval`. Node runs each test file in its own process, so those globals don't leak.
+- Backend tests also check the SQLite constraints directly (`SchemaTest`), so the one-rating-per-listener rule holds even without the Flask code.
 
 ## Design
 - `design/RadioCalico_Style_Guide.txt` is the brand/UI style guide (palette, Montserrat/Open Sans typography, button and audio-control specs, 8 px baseline). The page follows it via CSS variables in `public/styles.css`. Note the naming split: backend and design files say "Radio Calico", while the UI is branded "Radio DhunWave".
@@ -31,17 +40,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### File Structure
 ```
 server.js              # Express dev server: serves public/, spawns Flask, proxies /api/* to it
-package.json           # npm scripts: start, dev, test, db, setup
+package.json           # npm scripts: start, dev, test (test:backend, test:frontend), db, setup
 requirements.txt       # Python deps (Flask)
 backend/
   app.py               # Flask API: create_app() factory, listener cookie, ratings routes
   schema.sql           # SQLite schema (songs, ratings), applied on every backend start
-  test_app.py          # unittest suite for the ratings API (temp DB per test)
+  test_app.py          # unittest suite: API, contract, song-key validation, DB constraints
 public/
   index.html           # Page markup only
-  app.js               # All frontend JS: STATIONS config, playback, now-playing polling, ratings UI
+  app.js               # Entry module: STATIONS config, playback, now-playing polling, station switching
+  ratings.js           # Rating widget module (createRatings, ratingView); unit-tested
   styles.css           # All page styles; brand palette as CSS variables in :root
   assets/              # Logo used by the page
+tests/
+  fixtures/ratings_api.json  # API contract shared by backend and frontend tests
+  frontend/                  # node:test + jsdom: ratings.test.js, app.test.js, helpers.js
 design/
   RadioCalico_Style_Guide.txt  # Brand colors, typography, component specs
   RadioCalicoLayout.png        # Reference layout mockup
