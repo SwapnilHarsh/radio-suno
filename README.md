@@ -33,7 +33,7 @@
 
 ### Prerequisites
 
-- **Node.js 20.11+** (developed on Node 26)
+- **Node.js 20.11+** to run the site; **22.22+, 24.15+ or 26+** to run the frontend tests (jsdom's requirement). Developed on Node 26.
 - **Python 3.9+** with `venv` (developed on Python 3.14)
 - Optional: the `sqlite3` command-line tool, for `npm run db`
 
@@ -44,7 +44,7 @@ The setup script uses `.venv/bin/…` paths, so it targets macOS and Linux. On W
 ```bash
 git clone https://github.com/SwapnilHarsh/radio-suno.git
 cd radio-suno
-npm install        # Express
+npm install        # Express (and jsdom, for the frontend tests)
 npm run setup      # creates .venv and installs Flask
 npm start          # http://localhost:3000
 ```
@@ -57,9 +57,19 @@ npm start          # http://localhost:3000
 |---|---|
 | `npm start` | Starts the site on http://localhost:3000 plus the Flask API on port 5050 |
 | `npm run dev` | Same as `start`, but restarts when `server.js` changes |
-| `npm test` | Runs the backend test suite |
+| `npm test` | Runs the backend and frontend test suites |
+| `npm run test:backend` | Backend tests only (Python `unittest`) |
+| `npm run test:frontend` | Frontend tests only (Node's test runner + jsdom) |
 | `npm run setup` | Creates the Python virtual environment and installs dependencies |
 | `npm run db` | Opens the SQLite database (`data/radio.db`) in the `sqlite3` shell |
+
+### Tests
+
+- **Backend** (`backend/test_app.py`): the ratings API, song matching, the listener cookie, and the database rules (one vote per listener per song, votes are +1 or −1).
+- **Frontend** (`tests/frontend/`): the rating widget runs against the real page markup with a fake server. This covers voting, "already rated", errors, double clicks and track changes mid-request. Another test starts the whole `app.js` and checks that now-playing updates drive the ratings.
+- **Shared contract** (`tests/fixtures/ratings_api.json`): example API responses. The backend tests check that the real API returns exactly these, and the frontend tests use them as their fake server replies, so a response-format change on one side fails a test.
+
+Run one test by name: `node --test --test-name-pattern="409" tests/frontend/`, or `.venv/bin/python -m unittest discover -s backend -k test_health`.
 
 ### Configuration
 
@@ -100,9 +110,13 @@ backend/
   test_app.py          Backend tests
 public/
   index.html           Page markup
-  app.js               Stations, playback, now-playing updates, ratings UI
+  app.js               Stations, playback, now-playing updates (entry module)
+  ratings.js           Thumbs up/down widget
   styles.css           Styles (brand colours as CSS variables)
   assets/              Logo
+tests/
+  fixtures/            API contract shared by backend and frontend tests
+  frontend/            Frontend tests (node:test + jsdom)
 design/                Style guide, layout mockup and brand assets
 data/                  SQLite database, created at runtime (git-ignored)
 ```
