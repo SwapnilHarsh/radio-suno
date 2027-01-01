@@ -36,7 +36,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Backend tests also check the SQLite constraints directly (`SchemaTest`), so the one-rating-per-listener rule holds even without the Flask code.
 
 ## Design
-- `design/RadioDhunWave_Style_Guide.txt` is the brand/UI style guide (palette, Montserrat/Open Sans typography, button and audio-control specs, 8 px baseline). The page follows it via CSS variables in `public/styles.css`.
+- `design/RadioDhunWave_Style_Guide.txt` is the brand/UI style guide (palette, Montserrat/Open Sans typography, button and audio-control specs, 8 px baseline). The page keeps its typography and component sizing, but the colors are now a vintage wooden-radio theme (walnut grain, ivory dial panel, brass trim, Bakelite player, amber accents) defined as CSS variables in `public/styles.css`; the wood grain and grille cloth are pure CSS gradients, no images.
 
 ### File Structure
 ```
@@ -53,7 +53,7 @@ public/
   index.html           # Page markup only
   app.js               # Entry module: STATIONS config, playback, now-playing polling, station switching
   ratings.js           # Rating widget module (createRatings, ratingView); unit-tested
-  styles.css           # All page styles; brand palette as CSS variables in :root
+  styles.css           # All page styles; wooden-radio palette as CSS variables in :root
   assets/              # Logo used by the page
 tests/
   fixtures/ratings_api.json  # API contract shared by backend and frontend tests
