@@ -1,4 +1,4 @@
-"""Radio Calico backend API (Flask + SQLite).
+"""Radio DhunWave backend API (Flask + SQLite).
 
 Runs on 127.0.0.1:BACKEND_PORT (default 5050). In development, Express (`npm start`)
 starts this process and proxies /api/* to it, so the browser only talks to localhost:3000.

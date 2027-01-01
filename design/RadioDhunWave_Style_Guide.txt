@@ -1,4 +1,4 @@
-Radio Calico Brand & UI Style Guide
+Radio DhunWave Brand & UI Style Guide
 ===================================
 
 1. Logo & Usage
@@ -20,7 +20,7 @@ Full-Color Logo
 | Mint             | #D8F2D5  | 216/242/213    | Logo circle, background fills, accents |
 | Forest Green     | #1F4E23  | 31/78/35       | Logo border, primary buttons, headings |
 | Teal             | #38A29D  | 56/162/157     | Headphone ear-cups, nav bar background|
-| Calico Orange    | #EFA63C  | 239/166/60     | Cat’s orange patch, call-to-action bits|
+| DhunWave Orange  | #EFA63C  | 239/166/60     | Cat’s orange patch, call-to-action bits|
 | Charcoal         | #231F20  | 35/31/32       | Body text, icon outlines               |
 | Cream            | #F5EADA  | 245/234/218    | Secondary backgrounds, cards           |
 | White            | #FFFFFF  | 255/255/255    | Text on dark, backgrounds              |

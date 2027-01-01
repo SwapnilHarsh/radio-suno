@@ -35,7 +35,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Backend tests also check the SQLite constraints directly (`SchemaTest`), so the one-rating-per-listener rule holds even without the Flask code.
 
 ## Design
-- `design/RadioCalico_Style_Guide.txt` is the brand/UI style guide (palette, Montserrat/Open Sans typography, button and audio-control specs, 8 px baseline). The page follows it via CSS variables in `public/styles.css`. Note the naming split: backend and design files say "Radio Calico", while the UI is branded "Radio DhunWave".
+- `design/RadioDhunWave_Style_Guide.txt` is the brand/UI style guide (palette, Montserrat/Open Sans typography, button and audio-control specs, 8 px baseline). The page follows it via CSS variables in `public/styles.css`.
 
 ### File Structure
 ```
@@ -56,10 +56,10 @@ tests/
   fixtures/ratings_api.json  # API contract shared by backend and frontend tests
   frontend/                  # node:test + jsdom: ratings.test.js, app.test.js, helpers.js
 design/
-  RadioCalico_Style_Guide.txt  # Brand colors, typography, component specs
-  RadioCalicoLayout.png        # Reference layout mockup
-  stream_URL.txt               # Lossless HLS stream URL
-  *.png, *.zip                 # Logos and style assets
+  RadioDhunWave_Style_Guide.txt    # Brand colors, typography, component specs
+  RadioDhunWaveLayout.png          # Reference layout mockup
+  stream_URL.txt                   # Lossless HLS stream URL
+  *.png, *.zip                     # Logos and style assets
 data/                  # Runtime SQLite files (gitignored); radio.db is the live DB
 .venv/                 # Python virtualenv created by `npm run setup` (gitignored)
 ```

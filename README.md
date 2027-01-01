@@ -204,5 +204,5 @@ data/                  SQLite database, created at runtime (git-ignored)
 ## Credits
 
 - Streams and now-playing data come from third-party stations; this project isn't affiliated with them.
-- The layout and style guide in `design/` are based on the "Radio Calico" design assets.
+- The layout and style guide in `design/` are based on the "Radio DhunWave" design assets.
 - Built with help from [Claude Code](https://claude.com/claude-code).
