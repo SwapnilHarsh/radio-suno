@@ -19,6 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `backend/app.py` uses an app factory, `create_app(db_path)`. On every start it applies `backend/schema.sql`, so the schema must stay idempotent (`CREATE ... IF NOT EXISTS`); there is no migration system. Tests create a fresh app per test against a temp DB, and each Flask `test_client()` is a separate listener (its own cookie jar).
 - Listeners are anonymous: Flask assigns an `rc_listener` cookie (UUID). Song ratings are limited to one per listener per song by a UNIQUE constraint; a repeat rating returns 409 along with the current totals. Ratings cannot be changed.
 - Songs are identified by `song_key`, a normalized (case-folded, whitespace-collapsed) `artist\ntitle`, so the same song matches across slight metadata differences. Songs are created lazily on first rating.
+- Vercel deploys don't use `server.js`: `api/index.py` exposes `app = create_app()` as the Flask entrypoint, and Vercel's CDN serves `public/`. There the DB defaults to `/tmp/radio.db`, which is per-instance and wiped on cold starts, so ratings don't persist (a deliberate demo setup; set `DB_PATH` or move to a hosted DB for real persistence).
 - API: `GET /api/ratings?artist=&title=` and `POST /api/ratings {artist, title, rating: "up"|"down"}` both return `{up, down, mine}`; `GET /api/health`.
 
 ## Frontend
@@ -42,6 +43,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 server.js              # Express dev server: serves public/, spawns Flask, proxies /api/* to it
 package.json           # npm scripts: start, dev, test (test:backend, test:frontend), db, setup
 requirements.txt       # Python deps (Flask)
+api/
+  index.py             # Vercel entrypoint: module-level Flask `app` built from create_app()
 backend/
   app.py               # Flask API: create_app() factory, listener cookie, ratings routes
   schema.sql           # SQLite schema (songs, ratings), applied on every backend start
