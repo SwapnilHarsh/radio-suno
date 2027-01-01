@@ -1,4 +1,4 @@
--- Radio Calico backend schema (SQLite). Applied on every backend start; keep it idempotent.
+-- Radio DhunWave backend schema (SQLite). Applied on every backend start; keep it idempotent.
 
 CREATE TABLE IF NOT EXISTS songs (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
